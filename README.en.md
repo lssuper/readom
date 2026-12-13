@@ -22,9 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="https://readom.app/#pick">Download from the website</a> ·
+  <a href="https://readom.app/#pick">Website download (upstream)</a> ·
   <a href="https://readom.app/#guide">Install guide</a> ·
-  <a href="https://github.com/hbyxabc/readom/releases">GitHub Releases</a> ·
+  <a href="https://github.com/hbyxabc/readom/releases">Upstream Releases</a> ·
+  <a href="docs/PW3_5.13.3_CORRECT_PORTING.md">5.13.3 porting notes</a> ·
   <a href="README.md">中文</a>
 </p>
 
@@ -34,7 +35,9 @@
 
 <br>
 
-<p align="center">The demo, the download and an illustrated install guide are on the website: <b><a href="https://readom.app">readom.app</a></b><br>For now it runs on the Kindle Paperwhite 3 (7th generation) only, and the Kindle's own system stays. <a href="#other-models">Other models</a> depend on the community.</p>
+> **This is the personal fork `lssuper/readom`.** It adds a port for Kindle Paperwhite 3 firmware **5.13.3** on top of upstream v0.1.0. It is not an official Readom release. The website and upstream Releases ship `Readom.sh` for 5.16.2.1.1; do not mix those files with this fork's 5.13.3 build. See [correct porting procedure](docs/PW3_5.13.3_CORRECT_PORTING.md) and [final differences](docs/PW3_5.13.3_FINAL_DIFF.md).
+
+<p align="center">The demo, the download and an illustrated install guide are on the website: <b><a href="https://readom.app">readom.app</a></b><br>Upstream supports the Kindle Paperwhite 3 (7th generation) on firmware 5.16.2.1.1; this fork also supports firmware 5.13.3. The Kindle's own system stays. <a href="#other-models">Other models</a> depend on the community.</p>
 
 <br>
 
@@ -44,9 +47,10 @@
 
 | Release | Date | What it brought |
 |---|---|---|
-| v0.1.0 | 2026‑11‑04 | The first public release: Android 8.1 on the Kindle Paperwhite 3, with WeRead in one tap, the EinkBro browser, the pinyin keyboard and the sleep screen, installed and upgraded on the Kindle itself |
+| v0.1.0 | 2026‑11‑04 | Upstream's first public release: Android 8.1 on the Kindle Paperwhite 3, with WeRead in one tap, the EinkBro browser, the pinyin keyboard and the sleep screen, installed and upgraded on the Kindle itself |
+| fork/5.13.3 | 2026‑12‑13 | Personal fork: ported to PW3 firmware 5.13.3; the kernel and Android modules are the same-build originals, with 1024 extents, the original initcheck, the rc interface-failure bypass and reduced runtime logs. Boot and touch verified on the device |
 
-What each release changed, and how far it was verified on the device, is in full in [CHANGELOG.en.md](CHANGELOG.en.md); the website's [changelog](https://readom.app/#log) and [GitHub Releases](https://github.com/hbyxabc/readom/releases) are written from it.
+What each upstream release changed, and how far it was verified on the device, is in full in [CHANGELOG.en.md](CHANGELOG.en.md); the website's [changelog](https://readom.app/#log) and [GitHub Releases](https://github.com/hbyxabc/readom/releases) are written from it. This fork's changes are in [final differences](docs/PW3_5.13.3_FINAL_DIFF.md).
 
 ## What Readom is
 
@@ -129,13 +133,13 @@ So one person, with a few weeks' worth of tokens, brought a full Android system 
 | Requirement | Where to check |
 |---|---|
 | Kindle Paperwhite 3 (7th generation, 2015) | Settings → Device Options → Device Info |
-| Firmware 5.16.2.1.1 | Same place. On an older version, update first as the install guide explains |
-| Jailbroken, with a library that can show `.sh` scriptlets | Follow the guide at [kindlemodding.org](https://kindlemodding.org/jailbreaking/); on 5.16.2.1.1, WinterBreak2 first. If it is jailbroken but the library cannot show or run `.sh` items, how to confirm that and where to turn are in the [install guide](docs/install.en.md#does-the-jailbreak-include-sh_integration). Jailbreaking is not part of this project; the risk is yours to judge |
+| Firmware 5.16.2.1.1 or 5.13.3 | Same place. The website and upstream Releases are for 5.16.2.1.1; this fork's 5.13.3 build must be made with the [correct porting procedure](docs/PW3_5.13.3_CORRECT_PORTING.md). Do not mix `Readom.sh` files between the two versions |
+| Jailbroken, with a library that can show `.sh` scriptlets | Follow the guide at [kindlemodding.org](https://kindlemodding.org/jailbreaking/). If it is jailbroken but the library cannot show or run `.sh` items, how to confirm that and where to turn are in the [install guide](docs/install.en.md#does-the-jailbreak-include-sh_integration). Jailbreaking is not part of this project; the risk is yours to judge |
 | 2.6 GB free, battery above 40% | Connect it to a computer and look at the Kindle drive |
 
-On the wrong model or firmware, the installer shows E101 and stops without changing any file.
+On the wrong model or firmware, the installer shows E101 and stops without changing any file. The E101 text names the firmware from the profile the build was made with.
 
-1. Download `Readom.sh` (about 8 MB): the website, [readom.app](https://readom.app/#pick), and [GitHub Releases](https://github.com/hbyxabc/readom/releases) have the same file.
+1. Download the `Readom.sh` that matches your firmware (about 8 MB): for 5.16.2.1.1 use the website [readom.app](https://readom.app/#pick) or [upstream Releases](https://github.com/hbyxabc/readom/releases); for 5.13.3 build it from this fork with the [correct porting procedure](docs/PW3_5.13.3_CORRECT_PORTING.md).
 
 2. Connect the Kindle with a cable, copy the file into the `documents` folder on the Kindle drive, eject, unplug.
 

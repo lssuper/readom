@@ -20,9 +20,10 @@
 </p>
 
 <p align="center">
-  <a href="https://readom.app/#pick">官网下载</a> ·
+  <a href="https://readom.app/#pick">官网下载（上游）</a> ·
   <a href="https://readom.app/#guide">安装教程</a> ·
-  <a href="https://github.com/hbyxabc/readom/releases">GitHub Releases</a> ·
+  <a href="https://github.com/hbyxabc/readom/releases">上游 Releases</a> ·
+  <a href="docs/PW3_5.13.3_CORRECT_PORTING.md">5.13.3 移植说明</a> ·
   <a href="README.en.md">English</a>
 </p>
 
@@ -32,7 +33,9 @@
 
 <br>
 
-<p align="center">演示、下载和图文安装教程都在官网：<b><a href="https://readom.app">readom.app</a></b><br>暂时只支持 Kindle Paperwhite 3（第 7 代），同时保留 Kindle 原厂系统。<a href="#其他机型">其他机型</a>要靠社区一起做。</p>
+> **这是 `lssuper/readom` 个人 fork。** 它在上游 v0.1.0 的基础上，增加了 Kindle Paperwhite 3 固件 **5.13.3** 的移植。它不是 Readom 官方发布；官网和上游 Releases 的 `Readom.sh` 对应 5.16.2.1.1，不要与本 fork 的 5.13.3 构建混用。移植步骤与最终差异分别见 [正确移植说明](docs/PW3_5.13.3_CORRECT_PORTING.md) 和 [最终异同](docs/PW3_5.13.3_FINAL_DIFF.md)。
+
+<p align="center">演示、下载和图文安装教程都在官网：<b><a href="https://readom.app">readom.app</a></b><br>上游支持 Kindle Paperwhite 3（第 7 代）固件 5.16.2.1.1；本 fork 另支持固件 5.13.3，均保留 Kindle 原厂系统。<a href="#其他机型">其他机型</a>要靠社区一起做。</p>
 
 <br>
 
@@ -42,9 +45,10 @@
 
 | 版本 | 发布日期 | 做了什么 |
 |---|---|---|
-| v0.1.0 | 2026‑11‑04 | 第一个公开版本：把 Android 8.1 适配到 Kindle Paperwhite 3，带上微信读书一键安装、EinkBro 浏览器、拼音输入法和休眠画面，在 Kindle 上就能安装和升级 |
+| v0.1.0 | 2026‑11‑04 | 上游第一个公开版本：把 Android 8.1 适配到 Kindle Paperwhite 3，带上微信读书一键安装、EinkBro 浏览器、拼音输入法和休眠画面，在 Kindle 上就能安装和升级 |
+| fork/5.13.3 | 2026‑12‑13 | 个人 fork：适配 PW3 固件 5.13.3；内核与 Android 驱动恢复为发行版同源原版，保留 1024 extent、原版 initcheck、rc 接口失败放行和收敛后的运行日志。已在真机验证启动与触控正常 |
 
-每一版做了什么、在设备上验到哪里，完整的一份在 [CHANGELOG.md](CHANGELOG.md)；官网的[更新日志](https://readom.app/#log)和 [GitHub Releases](https://github.com/hbyxabc/readom/releases) 都从它来。
+上游每一版做了什么、在设备上验到哪里，完整的一份在 [CHANGELOG.md](CHANGELOG.md)；官网的[更新日志](https://readom.app/#log)和 [GitHub Releases](https://github.com/hbyxabc/readom/releases) 都从它来。本 fork 的改动见 [最终异同](docs/PW3_5.13.3_FINAL_DIFF.md)。
 
 ## Readom 是什么
 
@@ -125,13 +129,13 @@ Readom 是为 Kindle 定制的 Android 系统。它把 Android 8.1（AOSP）适�
 | 条件 | 怎么查 |
 |---|---|
 | Kindle Paperwhite 3（第 7 代，2015 年） | 设置 → 设备选项 → 设备信息 |
-| 系统版本 5.16.2.1.1 | 同上。版本更早的，先按安装说明升级 |
-| 已越狱，且书库能显示 `.sh` 小程序 | 按 [kindlemodding.org](https://kindlemodding.org/jailbreaking/) 的教程，5.16.2.1.1 首选 WinterBreak2。越狱过、书库却显示不了或运行不了 `.sh` 的，怎么确认、找谁处理，见[安装说明](docs/install.md#越狱里有没有-sh_integration)。越狱不属于本项目，请自行判断风险 |
+| 系统版本 5.16.2.1.1 或 5.13.3 | 同上。官网和上游 Releases 对应 5.16.2.1.1；本 fork 的 5.13.3 需要按[正确移植说明](docs/PW3_5.13.3_CORRECT_PORTING.md)构建，两个版本的 `Readom.sh` 不要混用 |
+| 已越狱，且书库能显示 `.sh` 小程序 | 按 [kindlemodding.org](https://kindlemodding.org/jailbreaking/) 的教程。越狱过、书库却显示不了或运行不了 `.sh` 的，怎么确认、找谁处理，见[安装说明](docs/install.md#越狱里有没有-sh_integration)。越狱不属于本项目，请自行判断风险 |
 | 2.6 GB 空闲空间，电量 40% 以上 | 接电脑看 Kindle 盘 |
 
-机型或系统版本不对时，安装器会显示 E101 并停下，不改动任何文件。
+机型或系统版本不对时，安装器会显示 E101 并停下，不改动任何文件。E101 文案会按构建时的 profile 显示对应固件版本。
 
-1. 下载 `Readom.sh`（约 8 MB）：官网 [readom.app](https://readom.app/#pick) 和 [GitHub Releases](https://github.com/hbyxabc/readom/releases) 上是同一份文件。
+1. 下载与固件匹配的 `Readom.sh`（约 8 MB）：5.16.2.1.1 用官网 [readom.app](https://readom.app/#pick) 或 [上游 Releases](https://github.com/hbyxabc/readom/releases)；5.13.3 用本 fork 按[正确移植说明](docs/PW3_5.13.3_CORRECT_PORTING.md)构建出的文件。
 
 2. 用数据线连电脑，把它拷进 Kindle 盘的 `documents` 文件夹，弹出后拔线。
 
