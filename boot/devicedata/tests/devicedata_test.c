@@ -30,7 +30,7 @@ static void set32(unsigned char *p, uint32_t v) { for (int i = 0; i < 4; ++i) p[
 
 #define STOCK "log_pos_goal=0x8fff0000 console=ttymxc0,115200 ro ip=off quiet video=mxcepdcfb:E60,bpp=8,x_mem=3M"
 #define RELEASE "3.0.35-lab126"
-#define VERSION "#8 PREEMPT Tue Aug 1 12:49:59 UTC 2023"
+#define VERSION "#2 PREEMPT Fri Sep 25 23:12:57 UTC 2020"
 #define CMDLINE STOCK " rdinit=/pw3-testfile-init androidboot.hardware=pw3"
 
 static unsigned char wbf[4096], wrf[20000];

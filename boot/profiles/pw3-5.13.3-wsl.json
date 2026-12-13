@@ -38,8 +38,8 @@
   ],
   "device_archive_max": 12582912,
   "footprint_profile": "pw3",
-  "module_kernel_source": "/home/ubuntu/readom-build/linux-stock-5.13.3",
-  "module_kernel_output": "/home/ubuntu/readom-build/out-stock-5.13.3",
+  "module_kernel_source": "/home/builder/pw3-build/linux-stock-5.13.3",
+  "module_kernel_output": "/home/builder/loader-candidate-kernel-out-5.13.3",
   "stock_functions": {
     "pm_test_show": {
       "bytes": 124,
