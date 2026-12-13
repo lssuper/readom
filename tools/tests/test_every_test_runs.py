@@ -62,7 +62,8 @@ def test_files():
             if any(part in SKIP_DIRS for part in path.relative_to(ROOT).parts):
                 continue
             if path.is_file():
-                yield path.relative_to(ROOT)
+                # Path strings in run-tests.py use '/', also on Windows.
+                yield path.relative_to(ROOT).as_posix()
 
 
 def suite_paths():

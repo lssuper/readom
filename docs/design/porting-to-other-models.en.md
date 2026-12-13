@@ -384,3 +384,35 @@ holds depends on the stock module loading into this project's kernel, which has 
 
 What `config/models/duet.config` records is this conclusion, not a string of "enable brcmfmac" options --
 the configuration could be written, but it would enable a driver that does not build, and that is hiding the problem inside the build.
+
+## 8. Same model, older firmware: PW3 5.13.3 as an example
+
+The first seven sections are about changing model. Another common case is **still a PW3, but stuck on 5.13.3**. That is not a "change the version number" job, but it is smaller than a model port: the screen, RAM, eMMC, EPDC, PMIC and Wi-Fi chip do not change, so items 3, 4, 5, 7 and 8 of section 3 mostly stand. What has to be redone is the firmware-dependent chain:
+
+1. Build this project's Android kernel from the Amazon GPL source of the **build that corresponds to PW3/Wario**, with the patches reapplied. The kernel built for 5.16.2.1.1 cannot be paired with another firmware's stock functions. Once the source arrives, run the patch dry-run check below before starting a build.
+
+   One firmware version has several Amazon builds, each with a **different kernel**. The 5.13.3 `3676030033` archive holds `linux-4.1.15` with no wario/imx60 defconfig; it belongs to another model and PW3 cannot use it. Get the right build number from the device itself, not by guessing from the version: in a root shell `cat /etc/version.txt` shows something like `033-juno_1303_muscat_wario-367598` — `wario` is the board and `367598` is the build, corresponding to `Kindle_src_5.13.3_3675980033.tar.gz`. Confirm the inner member is `gplrelease/linux-3.0.35.tar.gz` (the patch checker verifies the kernel version and fails loudly on a wrong archive).
+2. Write a `boot/profiles/pw3-5.13.3.json`: copy the machine number, RAM layout and ATAG kinds, but measure the stock command line, kernel version string and the four stock function bodies on this device. This step is done, from this device's own readings.
+3. Add the matching `dd_profile` in `boot/devicedata/` and make the launcher select it from the running system instead of naming the 5.16.2.1.1 profile in three places. This step is still undone and uncompiled.
+4. The build scripts are parameterised now: `build_entry.py`, `build_launcher.py` and `tools/run-tests.py` all take `--profile`, still defaulting to the released `pw3-5.16.2.1.1.json`. For a non-release firmware `tools/build-kernel.sh` requires `PW3_KERNEL_FIRMWARE`, `PW3_KERNEL_ARCHIVE` and `PW3_KERNEL_SHA256`, and puts artifacts in a directory named for the firmware so they cannot be mistaken for a release.
+5. Build a release and verify installation, boot and the return to Kindle on a real 5.13.3 PW3.
+
+**Why editing the E101 check is not enough**: the handover calls the stock kernel's own `pm_test_show` and three L2 cache functions and checks their sizes and SHA-256 against the profile; `dd_device_matches()` also checks `/proc/version`. Loosening the check only sends a device into the handover with the wrong hashes, where it stalls, instead of giving it a working system. Editing `/etc/version.txt` is no better.
+
+Public reports confirm 5.13.3 still ships `3.0.35-lab126`. On this device the project read `3.0.35-lab126 #2 PREEMPT Fri Sep 25 23:12:57 UTC 2020`; after removing `root=`/`rootwait` the command line matches 5.16.2.1.1 word for word, and the Wi-Fi paths are unchanged. The four stock function bodies, however, all differ from 5.16.2.1.1, so the old profile's hashes cannot be reused. These readings are already in `boot/profiles/pw3-5.13.3.json`, still marked `port_status: unverified`. The GPL archive is downloaded by the person doing the port; the patch checker is ready but has not yet been run against the 5.13.3 tree, and there is no build or device result.
+
+To turn that from a statement into work, the repository now has three tools, none of which contains private data:
+
+- `tools/probe-pw3-firmware.sh` runs read-only on a jailbroken PW3's stock system and writes firmware/kernel strings, the command line, Wi-Fi paths and the four stock function bodies to `documents/pw3-firmware-probe/profile-fields.txt`. If `/dev/mem` is unreadable it says so, instead of inventing hashes.
+- `tools/make-pw3-profile.py` turns that report into a `pw3-5.13.3.json` draft on the computer and marks it `port_status: unverified`. If the `.sh` cannot read `/dev/mem`, a root shell can write the four function bodies into `function-bytes.txt` and pass it with `--functions`. It refuses a non-Wario board, missing function bodies, a changed command line and moved Wi-Fi files.
+- `tools/check-gpl-patches.py` extracts the inner kernel tree from Amazon's archive and dry-runs `patches/*.patch` and `patches/android-core/*.patch` in the order the build script uses. Once the source is available:
+
+  ```sh
+  python3 tools/check-gpl-patches.py \
+    ~/Kindle_src_5.13.3_3675980033.tar.gz \
+    ~/readom-5.13.3-kernel --json ~/readom-5.13.3-patches.json
+  ```
+
+  The checker requires a 3.0.35 kernel by default (PW3); a wrong archive such as a 4.1.15 one exits non-zero and names the version actually found. The summary separates patches that apply, are already applied and fail. Any failure exits non-zero and the report keeps the reason.
+
+**Status today**: 5.13.3 is not supported and there is no installable build. Done: measuring the real values, drafting the profile, parameterising the build scripts and preparing the patch dry-run check. Undone: the C-level multi-profile selection, kernel and module compilation in the build VM, release packaging and device verification. Whoever takes on that machine should send the patch check result first and then follow items 1-5, rather than starting with E101.

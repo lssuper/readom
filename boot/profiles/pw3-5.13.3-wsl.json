@@ -1,0 +1,63 @@
+{
+  "description": "Kindle Paperwhite 3 (Wario, machine 4091) on stock firmware 5.13.3",
+  "supported_zh": "Kindle Paperwhite 3（第 7 代，2015 年款，机身背面型号 DP75SDI），固件 5.13.3",
+  "supported_en": "Kindle Paperwhite (7th generation, 2015; model DP75SDI on the back), firmware 5.13.3",
+  "supported_why": "what the E101 screen tells someone whose Kindle this build refuses (installer/screens/render_screens.py). Amazon's own name for the model, not this project's \"PW3\": the person reading it knows what they bought, not what the board is called. The generation and the year are both there because the model number on the back is shared with the 2013 Paperwhite, and the firmware because the handover runs that kernel's own code (stock_kernel_why)",
+  "module_profile": 1,
+  "machine": 4091,
+  "boot_ram_base": "0x80000000",
+  "identity_limit": "0xbf000000",
+  "identity_limit_why": "the upper bound of the one-to-one region of the page table the handoff runs under, which the module builds in the half this kernel leaves to user space. It equals this kernel's TASK_SIZE, but that is a coincidence of 3G/1G: PAGE_OFFSET (0xc0000000) and PHYS_OFFSET (0x80000000) differ here, so the kernel's lowmem mapping is not one to one and a window has to be made. On a 2G/2G Kindle the two are equal and lowmem itself is the window (docs/design/porting-to-other-models.md section 6)",
+  "cmdline_base": "log_pos_goal=0x8fff0000 console=ttymxc0,115200 ro ip=off quiet video=mxcepdcfb:E60,bpp=8,x_mem=3M",
+  "cmdline_base_why": "the stock command line without root= and rootwait (devicedata.c checks the running system's against it); the console, the EPDC's video mode and the log position stay as stock has them",
+  "stock_kernel_release": "3.0.35-lab126",
+  "stock_kernel_version": "#2 PREEMPT Fri Sep 25 23:12:57 UTC 2020",
+  "stock_kernel_why": "the stock kernel this firmware ships, as /proc/version and uname report it. The handover runs that kernel's own pm_test_show and L2 cache functions and checks their bodies against stock_functions, so another build of it cannot be used; devicedata.c refuses it as another firmware and the screen says so (E101) rather than leaving someone to restart and tap again for ever",
+  "ram": [
+    [
+      "0x80000000",
+      "0x20000000"
+    ]
+  ],
+  "forbidden": [
+    [
+      "0x88000000",
+      "0x18000000"
+    ]
+  ],
+  "forbidden_why": "payload destinations stay in the low 128 MiB, below anything the stock system may still have in use above it",
+  "atag_kinds": [
+    "0x54410001",
+    "0x54410002",
+    "0x54410007",
+    "0x54410009",
+    "0x5441000b",
+    "0x5441000d",
+    "0x5441000f",
+    "0x54420005"
+  ],
+  "device_archive_max": 12582912,
+  "footprint_profile": "pw3",
+  "module_kernel_source": "/home/ubuntu/readom-build/linux-stock-5.13.3",
+  "module_kernel_output": "/home/ubuntu/readom-build/out-stock-5.13.3",
+  "stock_functions": {
+    "pm_test_show": {
+      "bytes": 124,
+      "sha256": "71025c707238a74117fc7a7065546f17efa057bb3084f17bdfe048d878543074"
+    },
+    "l2x0_flush_all": {
+      "bytes": 116,
+      "sha256": "5879a00e18ecd63fcb974d2a93a3d193092213037d2a10cb64a381a8f7350131"
+    },
+    "l2x0_disable": {
+      "bytes": 124,
+      "sha256": "2fb38c26df26f978137ab7e84c60f57af8ff41e25170af0a6dc09be17e0dd9f9"
+    },
+    "l2x0_inv_all": {
+      "bytes": 152,
+      "sha256": "b38adb741635cfd2ddf38549cbf23c1d7246073b403528539335d72d2fe3368a"
+    }
+  },
+  "stock_functions_source": "function bodies read from this device at the addresses in /proc/kallsyms; firmware 5.13.3, kernel 3.0.35-lab126 #2 PREEMPT Fri Sep 25 23:12:57 UTC 2020; each function is pinned at the length reported from the device",
+  "port_status": "WSL build copy: device-probed profile, not yet boot-verified"
+}

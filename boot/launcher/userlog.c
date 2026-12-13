@@ -31,6 +31,7 @@ static const char *const ALLOW[] = {
 	"otg udc vbus", "fsl-usb2-udc", "g_file_storage",		/* the cable: a computer on it stops the start */
 	"android_usb", "g_android",					/* and, under Android, the gadget on it */
 	"pw3-",								/* every line this project prints itself (see below) */
+	"cyttsp4",							/* touch driver load/probe failures */
 	"mmc0", "mmcblk", "sdhci", "emmc", "EXT3-fs", "EXT4-fs",	/* the storage the images are on */
 	"mxc_epdc", "imx_epdc",						/* the panel */
 	"KERNEL: I pmic:",						/* the stock power events: charger, power button */

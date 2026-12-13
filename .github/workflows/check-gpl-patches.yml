@@ -1,0 +1,66 @@
+# Dry-run the kernel patch series against the PW3 5.13.3 GPL source archive.
+# Read-only with respect to devices: no build, no flashing, no AOSP tree.
+#
+# A GitHub-hosted runner is already x86_64 Linux, which is exactly what the
+# patch tool needs (patch(1) + python3). No Apple Silicon, Lima, QEMU or build
+# VM is involved. Public repositories get standard runners for free.
+name: check 5.13.3 kernel patches
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/check-gpl-patches.yml'
+      - 'tools/check-gpl-patches.py'
+      - 'patches/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-gpl-patches-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # PW3 / Wario's 5.13.3 build is 3675980033 and ships a 3.0.35 kernel.
+  # Other builds of the same firmware ship a 4.1.15 kernel for other boards;
+  # the version check below catches a wrong archive.
+  ARCHIVE_URL: https://kindledownloads.s3.amazonaws.com/Kindle_src_5.13.3_3675980033.tar.gz
+  ARCHIVE_NAME: Kindle_src_5.13.3_3675980033.tar.gz
+  EXPECTED_BYTES: '332736762'
+  EXPECTED_KERNEL: '3.0.35'
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the 5.13.3 GPL source archive
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/$ARCHIVE_NAME"
+          curl -fsSL --retry 3 --connect-timeout 20 -o "$archive" "$ARCHIVE_URL"
+          actual=$(stat -c %s "$archive")
+          if [[ "$actual" != "$EXPECTED_BYTES" ]]; then
+            echo "::error::archive is $actual bytes, expected $EXPECTED_BYTES (wrong build downloaded?)"
+            exit 1
+          fi
+          gzip -t "$archive"
+          echo "archive: $ARCHIVE_NAME ($actual bytes)"
+          echo "sha256: $(sha256sum "$archive" | cut -d' ' -f1)"
+          echo "archive=$archive" >> "$GITHUB_ENV"
+
+      - name: Dry-run the kernel patch series
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kernel-5.13.3"
+          python3 tools/check-gpl-patches.py \
+            "$archive" \
+            "$RUNNER_TEMP/kernel-5.13.3" \
+            --expect-kernel "$EXPECTED_KERNEL" \
+            --json "$RUNNER_TEMP/patches.json" \
+            2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

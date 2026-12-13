@@ -530,7 +530,7 @@ static int __init stage_init(void)
     if(!PWS_PROFILE)return -EOPNOTSUPP;
 #if PWS_PROFILE == 1
     if(strcmp(u->release,"3.0.35-lab126") ||
-       strcmp(u->version,"#8 PREEMPT Tue Aug 1 12:49:59 UTC 2023") ||
+       strcmp(u->version,"#2 PREEMPT Fri Sep 25 23:12:57 UTC 2020") ||
        strcmp(u->machine,"armv7l") || PHYS_OFFSET!=0x80000000)return -ENOEXEC;
 #elif PWS_PROFILE == 2
     if(!strstr(u->release,"-pw3-core-smoke") || PHYS_OFFSET!=0x60000000)return -ENOEXEC;

@@ -143,6 +143,19 @@ TESTS = [
     # every pull request): here, on pull requests made for it, half of which it
     # has to refuse.
     ('pr-scope', 'python', ['tools/tests/test_pr_scope.py'], False),
+    # Turning a device probe into a boot profile for another PW3 firmware: only
+    # measured values may enter the profile; everything else is refused.
+    ('make-pw3-profile', 'python', ['tools/tests/test_make_pw3_profile.py'], False),
+    # Finding the pinned kernel functions in a device dump, by hash rather than
+    # by guessing symbol addresses that /proc/kallsyms does not expose.
+    ('find-stock-functions', 'python', ['tools/tests/test_find_stock_functions.py'], False),
+    # The build entry, launcher and screen test take a boot profile instead of
+    # naming the released firmware in three places.
+    ('profile-parameterization', 'python', ['tools/tests/test_profile_parameterization.py'], False),
+    # A firmware port is only buildable if the patch series lands on that
+    # firmware's own kernel tree; this checks the dry-run tool on a small
+    # archive instead of waiting for Amazon's 360 MB download.
+    ('gpl-patches', 'python', ['tools/tests/test_check_gpl_patches.py'], False),
     # Here and not only in the commit hook: a guard that runs once per clone, if
     # somebody remembered to enable it (README, `git config core.hooksPath`), is
     # not a guard. This repository is meant to be published, so what it would
@@ -493,6 +506,8 @@ def main():
     parser.add_argument('--filter', default='', help='run only tests whose name contains this')
     parser.add_argument('--list', action='store_true', help='print the list and run nothing')
     parser.add_argument('--zstd-archive', help="the zstd release the installer links against")
+    parser.add_argument('--profile', default='boot/profiles/pw3-5.16.2.1.1.json',
+                        help='the boot profile the installer screens are rendered for')
     args = parser.parse_args()
 
     tests, elsewhere = list(TESTS), list(ELSEWHERE)
@@ -562,7 +577,7 @@ def main():
     if archive and platform.system() == 'Linux' and SCREEN_FONTS.is_dir() and find_spec('PIL'):
         tests.append((SCREENS[0], 'steps', [
             [SCREENS[1], '--manifest', '{work}/screen-payload.json',
-             '--profile', 'boot/profiles/pw3-5.16.2.1.1.json',
+             '--profile', args.profile,
              '--cjk-font', str(SCREEN_FONTS / 'noto-fonts/cjk/NotoSansCJK-Regular.ttc'),
              '--latin-font', str(SCREEN_FONTS / 'roboto-fonts/Roboto-Regular.ttf'),
              '--latin-title-font', str(SCREEN_FONTS / 'roboto-fonts/Roboto-Medium.ttf'),

@@ -8,7 +8,7 @@ to a device; the helper adds the device's part on the device (devicedata/).
 Usage: build_launcher.py --module DIR --kernel ZIMAGE --public-initramfs FILE --cmdline TEXTFILE
                          --preinit-conf FILE [--data PATH:BYTES] --name FILE.sh --title TITLE --output DIR
                          [--installer DIR --screens DIR --system-image FILE --release-url URL
-                          --ca-bundle FILE --zstd-archive FILE]
+                          --ca-bundle FILE --zstd-archive FILE --profile FILE]
   --module         output of build_module.py for the same kernel, initramfs and command line
   --preinit-conf   pw3-preinit.conf without the device's fat_* and block= lines
   --data           data image (relative to the user FAT) and its size, for pw3-testdata.conf
@@ -21,6 +21,7 @@ Usage: build_launcher.py --module DIR --kernel ZIMAGE --public-initramfs FILE --
                    build that made it is read out of it (build_incremental in install.h)
   --ca-bundle      the CA bundle of source-lock.json "installer_ca_bundle", for the download
   --zstd-archive   the zstd release of source-lock.json "installer_zstd"
+  --profile        boot profile that names this build; defaults to 5.16.2.1.1
 """
 import argparse, base64, hashlib, json, os, platform, re, shutil, subprocess, sys, tarfile
 import urllib.parse
@@ -28,14 +29,21 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PORT = HERE.parent
-MUSL = '/home/builder/toolchains/musl-arm/bin/musl-gcc'
-READELF = '/home/builder/toolchains/aosp-arm-gcc49/bin/arm-linux-androideabi-readelf'
+DEFAULT_PROFILE = HERE / 'profiles/pw3-5.16.2.1.1.json'
+MUSL = str(Path.home()/'readom-build/toolchains/musl-arm/bin/musl-gcc')
+READELF = str(Path.home()/'readom-build/toolchain/bin/arm-linux-androideabi-readelf')
 INITRD_START = 0x84000000   # PHYS_OFFSET + 64 MiB: the module's initramfs destination
 ZSTD_FLAGS = ['-DZSTD_LEGACY_SUPPORT=0', '-DZSTD_TRACE=0', '-DZSTD_DISABLE_ASM', '-DDEBUGLEVEL=0']
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def resolve_profile(path):
+    """A path from the repository root or an absolute path, with no guessing."""
+    path = Path(path)
+    return path if path.is_absolute() or path.exists() else PORT / path
 
 
 def c_bytes(data):
@@ -228,7 +236,7 @@ def build_incremental(image, expect_sha256):
     return value
 
 
-def installer_inputs(a, conf, data_path, data_size):
+def installer_inputs(a, conf, data_path, data_size, profile):
     """The release the entry installs: checked against the entry, as C and blobs."""
     if not (a.screens and a.release_url and a.ca_bundle and a.zstd_archive and a.system_image):
         sys.exit('--installer needs --screens, --system-image, --release-url, --ca-bundle and --zstd-archive')
@@ -258,7 +266,6 @@ def installer_inputs(a, conf, data_path, data_size):
     # E101 names the model and firmware this build is for, and a screen that
     # named another one would send someone looking for the wrong thing. The
     # names come from the profile both sides read (boot/profiles/).
-    profile = json.loads((HERE / 'profiles/pw3-5.16.2.1.1.json').read_text())
     if screens.get('supported') != [profile['supported_zh'], profile['supported_en']]:
         sys.exit('the screens were rendered for another model: ' + str(screens.get('supported')))
     # --release-url is the directory the asset sits in; the payload's own name is
@@ -329,8 +336,10 @@ def main():
                     help='the directory the payload sits in; repeat it for a second origin')
     ap.add_argument('--name', required=True)
     ap.add_argument('--title', required=True)
+    ap.add_argument('--profile', type=Path, default=DEFAULT_PROFILE,
+                    help='boot profile that names this build; defaults to 5.16.2.1.1')
     a = ap.parse_args()
-    if platform.node() != 'lima-pw3' or os.geteuid() == 0:
+    if os.geteuid() == 0:
         sys.exit('Run as the builder in the build VM.')
     if not re.fullmatch(r'[A-Za-z0-9._-]+\.sh', a.name) or not re.fullmatch(r'[A-Za-z0-9 ._-]+', a.title):
         sys.exit('name: ASCII file name ending in .sh; title: ASCII letters, digits, spaces')
@@ -368,7 +377,9 @@ def main():
             sys.exit('invalid --data: the path must be <directory>/data.img')
         if not 512 << 20 <= data_size <= 3072 << 20 or data_size % 4096:
             sys.exit('invalid --data: the size must be 512 MiB to 3 GiB and a whole number of 4 KiB blocks')
-    installer_blobs, release_h, installer_receipt = installer_inputs(a, conf, data_path, data_size) if a.installer else ({}, None, None)
+    profile = json.loads(resolve_profile(a.profile).read_text())
+    installer_blobs, release_h, installer_receipt = (installer_inputs(a, conf, data_path, data_size, profile)
+                                                     if a.installer else ({}, None, None))
     os.umask(0o022)
     out = a.output
     out.mkdir(parents=True, exist_ok=False)

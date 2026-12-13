@@ -384,3 +384,68 @@ staging 那份编不过这棵内核：`wl_iw.c` 用了 `dhd_wait_pend8021x`，�
 
 机型片段 `config/models/duet.config` 里写的是这个结论，而不是一串「打开 brcmfmac」的配置——
 配置能写出来，但它会打开一个编不出来的驱动，那是把问题藏进构建里。
+
+## 八、同一机型、不同固件：以 PW3 5.13.3 为例
+
+前面七节讲的是换机型。还有一种很常见的情况：**还是 PW3，但系统停在 5.13.3**。这不是
+「改个版本号」就能支持的事，但确实比换机型小：屏幕、内存、eMMC、EPDC、PMIC、Wi‑Fi 芯片
+都不变，第三节里第 3、4、5、7、8 条基本原样成立。真正要重做的是**固件相关的那一条链**：
+
+1. 用 5.13.3 **对应 PW3/Wario 那个 build** 的亚马逊 GPL 源码重新打补丁、编译本项目用的
+   Android 内核；不能拿 5.16.2.1.1 编好的内核去配另一套原厂函数。源码到位后先跑补丁干跑
+   检查（命令见下文），不要在补丁还没落地时就开始编译。
+
+   同一固件版本在亚马逊有多个 build，各自带**不同内核**。5.13.3 的 `3676030033` 包里是
+   `linux-4.1.15`，没有 wario/imx60 defconfig，属于别的机型；PW3 不能用它。正确 build 号
+   要从设备自己读，而不是从版本号推：在 root shell 里 `cat /etc/version.txt`，PW3 会显示
+   类似 `033-juno_1303_muscat_wario-367598`——`wario` 是机型代号，`367598` 是 build 号，
+   对应 `Kindle_src_5.13.3_3675980033.tar.gz`。拿到包后先确认内层是 `gplrelease/linux-3.0.35.tar.gz`
+   （补丁干跑工具会自动核对内核版本，拿错包会明确报错）。
+2. 为 5.13.3 建一份 `boot/profiles/pw3-5.13.3.json`：机器号、RAM 布局、ATAG 种类这些照 PW3
+   抄；原厂命令行、内核版本串、四个原厂函数的字节/哈希必须从这台机器身上量。这一步已完成，
+   数据是真机读出而不是照抄 5.16.2.1.1。
+3. 在 `boot/devicedata/devicedata.c` 里加对应的 `dd_pw3_5_13_3`，并让启动入口按检测到的
+   固件选 profile，而不是写死 `dd_pw3_5_16_2_1_1`。这一步还没做，不能编译验证。
+4. 构建脚本已参数化：`build_entry.py`、`build_launcher.py`、`tools/run-tests.py` 都接受
+   `--profile`，默认仍是发行版的 `pw3-5.16.2.1.1.json`。`tools/build-kernel.sh` 对非发行固件
+   要求 `PW3_KERNEL_FIRMWARE`、`PW3_KERNEL_ARCHIVE` 和 `PW3_KERNEL_SHA256` 三个环境变量，
+   并把产物放进带固件号的目录，避免误当发行包。
+5. 用新 profile 重新渲染安装器画面（`installer/screens/render_screens.py`），重新出包，
+   在一台 5.13.3 的 PW3 上从安装到启动、回到 Kindle 全走一遍。
+
+**为什么不能只改 E101 检查**：交接模块会调用原厂内核自己的 `pm_test_show` 和三个 L2 cache
+函数，并按 profile 里的字节数和 SHA-256 核对函数体；`dd_device_matches()` 还会核对
+`/proc/version`。把检查放宽只会让设备带着错误的哈希进交接，卡在启动路径里，而不是得到
+一个能用的系统。同样，改 `/etc/version.txt` 去骗安装器也不改变内核本身。
+
+公开资料能确认 5.13.3 的原厂内核仍是 `3.0.35-lab126`；本项目在真机上读到的是
+`3.0.35-lab126 #2 PREEMPT Fri Sep 25 23:12:57 UTC 2020`，命令行去掉 `root=`/`rootwait` 后与
+5.16.2.1.1 逐字相同，Wi‑Fi 文件路径也没变。但四个原厂函数的字节与 5.16.2.1.1 **都不相同**，
+所以旧 profile 的哈希不能拿来用。这些数据已经写进 `boot/profiles/pw3-5.13.3.json`，
+仍标记 `port_status: unverified`。GPL 源码包由使用者自行下载；补丁干跑工具已经备好，
+还没有在 5.13.3 源码树上跑过，也没有构建或上机结果。
+
+为了把这件事从「说」变成「可做」，仓库新增了三件工具，不含隐私数据：
+
+- `tools/probe-pw3-firmware.sh`：在越狱后的 PW3 原厂系统上运行，只读，把固件/内核版本串、
+  命令行、Wi‑Fi 文件路径与四个原厂函数的字节写进 `documents/pw3-firmware-probe/profile-fields.txt`。
+  读不到 `/dev/mem` 时会明确报告，而不是编造哈希。
+- `tools/make-pw3-profile.py`：在电脑上把这个报告变成 `pw3-5.13.3.json` 草稿，标记
+  `port_status: unverified`。若 `.sh` 拿不到 `/dev/mem`，可从 root shell 直接把四个函数的字节写进
+  `function-bytes.txt` 并用 `--functions` 交给它。它拒绝非 Wario 板、缺失的函数字节、变动的命令行和 Wi‑Fi 路径。
+- `tools/check-gpl-patches.py`：从亚马逊源码包里取出内层内核树，按构建脚本的顺序把
+  `patches/*.patch` 和 `patches/android-core/*.patch` 逐条干跑。源码到位后运行：
+
+  ```sh
+  python3 tools/check-gpl-patches.py \
+    ~/Kindle_src_5.13.3_3675980033.tar.gz \
+    ~/readom-5.13.3-kernel --json ~/readom-5.13.3-patches.json
+  ```
+
+  工具默认要求内核为 3.0.35（PW3），拿成 4.1.15 之类的包会以非零码退出并说出实际版本。
+  输出分别列出能打、已打过和失败三条；任何一条失败都以非零码退出，报告里保留失败原因。
+
+**目前状态**：5.13.3 仍不受支持，也没有可安装的发行包。已完成的是「量出真实参数」
+「生成 profile 草稿」「参数化构建脚本」「准备补丁干跑检查」；还没做的是 C 层的多 profile
+选择、构建 VM 里的内核与模块编译、发行包生成和真机验证。谁愿意接手这台机器，先把
+补丁检查结果发出来，再按第 1–5 条推进，而不是先改 E101。

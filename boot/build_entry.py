@@ -18,7 +18,7 @@ watched one can use.
 
 Usage: build_entry.py --export DIR --kernel DIR --system-path PATH --data PATH:BYTES
                       --installer DIR --screens DIR --release-url URL [--release-url URL] --ca-bundle FILE
-                      --zstd-archive FILE
+                      --zstd-archive FILE [--profile FILE]
                       --name FILE.sh --title TITLE --output DIR
   --export       export-aosp-images.py output (ramdisk.img, system.raw.img)
   --kernel       build-kernel.sh android-core output (zImage, modules.tar.gz, kernel.release);
@@ -36,7 +36,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PORT = HERE.parent
-PROFILE = HERE / 'profiles/pw3-5.16.2.1.1.json'
+DEFAULT_PROFILE = HERE / 'profiles/pw3-5.16.2.1.1.json'
 KERNEL_SOURCE = Path('/home/builder/pw3-build/linux-android-core')   # tools/build-kernel.sh android-core
 TOOLS = '/home/builder/toolchains/aosp-arm-gcc49/bin/arm-linux-androideabi-'
 MUSL = '/home/builder/toolchains/musl-arm/bin/musl-gcc'
@@ -91,6 +91,12 @@ def run(command, **kwargs):
     subprocess.run(command, check=True, **kwargs)
 
 
+def resolve_profile(path):
+    """A path from the repository root or an absolute path, with no guessing."""
+    path = Path(path)
+    return path if path.is_absolute() or path.exists() else PORT / path
+
+
 def static_arm(path):
     elf = subprocess.check_output([TOOLS + 'readelf', '-h', '-lW', str(path)], text=True)
     if 'INTERP' in elf or 'Machine:                           ARM' not in elf:
@@ -124,6 +130,8 @@ def main():
         ap.add_argument('--' + name, type=Path, required=True)
     ap.add_argument('--release-url', action='append', default=[], required=True,
                     help='the directory the payload sits in; repeat it for a second origin, in the order the installer tries them')
+    ap.add_argument('--profile', type=Path, default=DEFAULT_PROFILE,
+                    help='boot profile; defaults to the released 5.16.2.1.1 one')
     a = ap.parse_args()
     if platform.node() != 'lima-pw3' or os.geteuid() == 0:
         sys.exit('Run as the builder in the build VM (tools/vm.sh shell).')
@@ -135,7 +143,8 @@ def main():
         sys.exit('invalid --system-path')
     if a.system_path.rsplit('/', 1)[0] != a.data.rsplit('/', 1)[0]:
         sys.exit('--system-path and --data must be in one directory of the user store')
-    profile = json.loads(PROFILE.read_text())
+    profile_file = resolve_profile(a.profile)
+    profile = json.loads(profile_file.read_text())
     spec = importlib.util.spec_from_file_location('pack', PORT / 'tools/preinit-pack/pack.py')
     pack = importlib.util.module_from_spec(spec); sys.modules['pack'] = pack; spec.loader.exec_module(pack)
 
@@ -218,7 +227,7 @@ def main():
     (out / 'pw3-preinit.conf').write_text(conf)
     shutil.copyfile(a.kernel / 'zImage', out / 'zImage')
 
-    run([sys.executable, str(HERE / 'build_module.py'), str(PROFILE), '--kernel', str(out / 'zImage'),
+    run([sys.executable, str(HERE / 'build_module.py'), str(profile_file), '--kernel', str(out / 'zImage'),
          '--public-initramfs', str(out / 'public-initramfs.cpio.gz'), '--cmdline', str(out / 'cmdline.txt'),
          '--output', str(out / 'module')])
     run([sys.executable, str(HERE / 'handoff/audit_cache_boundary.py'), '--module', str(out / 'module/pw3_first_kernel.ko'),
@@ -229,7 +238,7 @@ def main():
     run([sys.executable, str(HERE / 'build_launcher.py'), '--module', str(out / 'module'), '--kernel', str(out / 'zImage'),
          '--public-initramfs', str(out / 'public-initramfs.cpio.gz'), '--cmdline', str(out / 'cmdline.txt'),
          '--preinit-conf', str(out / 'pw3-preinit.conf'), '--data', a.data, '--name', a.name, '--title', a.title,
-         '--output', str(out / 'launcher'),
+         '--output', str(out / 'launcher'), '--profile', str(profile_file),
          '--installer', str(a.installer), '--screens', str(a.screens),
          *[arg for u in a.release_url for arg in ('--release-url', u)],
          '--system-image', str(a.export / 'system.raw.img'), '--ca-bundle', str(a.ca_bundle),

@@ -12,7 +12,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* PW3 (Wario), stock firmware 5.16.2.1.1: its /proc/cmdline, user FAT mount
+/* PW3 (Wario), stock firmware 5.13.3: its /proc/cmdline, user FAT mount
  * and the Wi-Fi files its startup script selects (/etc/upstart/wifim; the
  * running ath6kl_sdio board_data_file parameter names the same file). */
 const struct dd_profile dd_pw3_5_16_2_1_1 = {
@@ -21,7 +21,7 @@ const struct dd_profile dd_pw3_5_16_2_1_1 = {
     "/opt/ar6k/target/AR6003/hw2.1.1/bin/AR6003_wfo_calfile.bin",
     "/opt/ar6k/target/AR6003/hw2.1.1/bin/fw-4.bin",
     "3.0.35-lab126",
-    "#8 PREEMPT Tue Aug 1 12:49:59 UTC 2023",
+    "#2 PREEMPT Fri Sep 25 23:12:57 UTC 2020",
 };
 
 void dd_free(struct dd_buf *b) { free(b->data); b->data = NULL; b->size = b->cap = 0; }

@@ -23,20 +23,33 @@ case "$MODEL" in
   *) echo 'Unknown kernel model' >&2; exit 2 ;;
 esac
 MODEL_CONFIG="/mnt/port/config/models/$MODEL.config"
+FIRMWARE="${PW3_KERNEL_FIRMWARE:-5.16.2.1.1}"
+KERNEL_ARCHIVE="${PW3_KERNEL_ARCHIVE:-/mnt/kernel-inputs/amazon-5.16.2.1.1/linux-3.0.35.tar.gz}"
+KERNEL_SHA256="${PW3_KERNEL_SHA256:-}"
+# A port experiment must not silently reuse the released source tree or pick up
+# its artifacts by mistake. It needs its own archive and its own pinned SHA-256;
+# the released firmware keeps the old paths and needs no environment override.
+if [[ "$FIRMWARE" != 5.16.2.1.1 ]]; then
+  if [[ -z "${PW3_KERNEL_ARCHIVE:-}" || -z "$KERNEL_SHA256" ]]; then
+    echo 'A non-release firmware needs PW3_KERNEL_ARCHIVE and PW3_KERNEL_SHA256' >&2
+    exit 2
+  fi
+  suffix="$suffix-$FIRMWARE"
+fi
 BUILD_ROOT=/home/builder/pw3-build
 SOURCE_ROOT="$BUILD_ROOT/linux-$PROFILE"
+[[ "$FIRMWARE" == 5.16.2.1.1 ]] || SOURCE_ROOT="$SOURCE_ROOT-$FIRMWARE"
 OUTPUT_ROOT="$BUILD_ROOT/out-$PROFILE$suffix"
 ARTIFACT_ROOT="/mnt/build-share/$PROFILE-kernel$suffix"
 TOOLCHAIN=/home/builder/toolchains/aosp-arm-gcc49
-KERNEL_ARCHIVE=/mnt/kernel-inputs/amazon-5.16.2.1.1/linux-3.0.35.tar.gz
 COMPILER_ARCHIVE=/mnt/build-share/toolchains/aosp-arm-gcc49-0390252.tar.gz
 mkdir -p "$BUILD_ROOT" /mnt/build-share/logs "$ARTIFACT_ROOT"
-python3 - "$KERNEL_ARCHIVE" "$COMPILER_ARCHIVE" <<'PY'
+python3 - "$KERNEL_ARCHIVE" "$COMPILER_ARCHIVE" "$KERNEL_SHA256" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
 lock = json.loads(Path('/mnt/port/source-lock.json').read_text())
 for filename, expected in [
-    (sys.argv[1], lock['kernel']['member_sha256']),
+    (sys.argv[1], sys.argv[3] or lock['kernel']['member_sha256']),
     (sys.argv[2], lock['cross_compiler']['archive_sha256']),
 ]:
     h = hashlib.sha256()
@@ -121,8 +134,10 @@ kernel_release=$(cat "$OUTPUT_ROOT/include/config/kernel.release")
 cp "$OUTPUT_ROOT/include/config/kernel.release" "$ARTIFACT_ROOT/kernel.release"
 rm -f "$module_stage/lib/modules/$kernel_release/build" "$module_stage/lib/modules/$kernel_release/source"
 tar -czf "$ARTIFACT_ROOT/modules.tar.gz" -C "$module_stage" lib
+PW3_KERNEL_FIRMWARE="$FIRMWARE" PW3_KERNEL_ARCHIVE="$KERNEL_ARCHIVE" \
 python3 - "$PROFILE" "$ARTIFACT_ROOT" "${patch_files[@]}" <<'PY'
 import hashlib, json, datetime
+import os
 import sys
 from pathlib import Path
 root = Path(sys.argv[2])
@@ -134,6 +149,8 @@ result = {
     'compiled_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
     'profile': sys.argv[1],
     'kcflags': '-fno-pic -fno-pie',
+    'kernel_firmware': os.environ['PW3_KERNEL_FIRMWARE'],
+    'kernel_archive': os.environ['PW3_KERNEL_ARCHIVE'],
     'source_lock': json.loads(Path('/mnt/port/source-lock.json').read_text()),
     'artifacts': files,
     'patches': {str(Path(name).relative_to('/mnt/port')): hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in sys.argv[3:]},

@@ -58,7 +58,7 @@
 #define PW3_ANDROID_DIR "/mnt/us/android"
 #define PW3_LOG_DIR PW3_ANDROID_DIR "/logs"
 #define PW3_OUTPUT_PREFIX PW3_LOG_DIR "/"
-#define PW3_LOGS_KEPT 5
+#define PW3_LOGS_KEPT 2
 #define PW3_REPORT_PATH PW3_ANDROID_DIR "/" PW3_REPORT_NAME
 #else
 #define PW3_OUTPUT_PREFIX "/mnt/us/pw3-first-kernel-"
@@ -227,8 +227,8 @@ static int exact_file(const char *path, const char *expected, size_t bytes) {
 }
 static int original_boot(void) {
 #if CHECK_PROFILE == 1
-    return exact_file("/sbin/init", "ad624cbad3090bf15e65c8420a4e451ee10fd067a40b1bfe662965e82d932d0a", 1360) &&
-        exact_file("/etc/upstart/init.sh", "ad624cbad3090bf15e65c8420a4e451ee10fd067a40b1bfe662965e82d932d0a", 1360) &&
+    return exact_file("/sbin/init", "be0537c8b049831041a33e623f6bbcc9ccef8942c7f71f1f4e8a8354cfef8914", 1345) &&
+        exact_file("/etc/upstart/init.sh", "be0537c8b049831041a33e623f6bbcc9ccef8942c7f71f1f4e8a8354cfef8914", 1345) &&
         exact_file("/sbin/init.exe", "9fcbbf735c2fd4d7758ebdbf836c79c61b405867d28d4488d09315f80e21d2cf", 111824);
 #else
     return 1;
@@ -640,7 +640,7 @@ int main(int argc, char **argv) {
      * and the launcher's own fallback line checks the same hash and stays quiet
      * too, so this one exits 1 -- 3 would tell the launcher a reason is on the
      * screen when none is. */
-    if (!exact_file("/usr/sbin/eips", "73eb0d2532f9c899e98fb8feacb7a085ab0652f628f1c2c7b2e2d1cefae3f4ae", 62176)) {
+    if (!exact_file("/usr/sbin/eips", "4049e4a2c5e5d4bbca80cfe46310079b761da6027c30f35b9ce04b16b263ad23", 57008)) {
         fprintf(stderr, "PW3_FIRST_KERNEL_CHECK_FAIL check=display_identity errno=%d checks=%u\n", errno, ++checks);
         exit(1);
     }
@@ -656,7 +656,7 @@ int main(int argc, char **argv) {
     open_screens();
 #endif
 #if CHECK_PROFILE == 1
-    if (strcmp(u.release, "3.0.35-lab126") || strcmp(u.version, "#8 PREEMPT Tue Aug 1 12:49:59 UTC 2023") ||
+    if (strcmp(u.release, "3.0.35-lab126") || strcmp(u.version, "#2 PREEMPT Fri Sep 25 23:12:57 UTC 2020") ||
         strcmp(u.machine, "armv7l")) {
         fprintf(stderr, "PW3_FIRST_KERNEL_CHECK_FAIL check=stock_profile errno=%d checks=%u\n", errno, ++checks);
         /* Not this Kindle, or not this firmware: the same answer the device data
